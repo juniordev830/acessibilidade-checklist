@@ -1,5 +1,7 @@
 # Checklist de Acessibilidade
 
+**Navegação** · [Recursos](#recursos) · [Limite de entrada](#limite-de-entrada) · [Executar](#executar) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Ferramenta local em **TypeScript** para documentar verificacoes **manuais** de acessibilidade. Valida entradas, organiza evidencias, compara revisoes e exporta relatorios sem transmitir dados a servicos externos.
 
 ## Recursos
@@ -75,3 +77,9 @@ O historico aceita entre 2 e 52 avaliacoes, datas estritamente crescentes e a me
 O [guia de validação e evolução](docs/GUIA_DE_VALIDACAO.md) registra o estado atual, os testes e os próximos incrementos deste projeto.
 \nAs comparações validam novamente a unicidade dos IDs dos dois snapshots no momento da análise. Isso evita que alterações feitas em memória depois do carregamento escondam verificações duplicadas.\n
 Snapshots comparados precisam continuar com entre 1 e 100 verificações e IDs textuais preenchidos. Isso reforça a validação contra alterações manuais em objetos já carregados, antes de gerar o resumo de evolução.
+
+## Código e roteiro de estudo
+
+Por que um checklist de avaliação manual não basta para declarar conformidade de uma aplicação? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
