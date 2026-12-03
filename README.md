@@ -43,6 +43,10 @@ Opcoes: `--format=markdown|csv|json`, `--status=aprovado|pendente|nao_aplicavel`
 
 O campo `id` pode usar prefixos como `form:rotulos` e `midia:legendas` para agrupar criterios. IDs precisam permanecer estaveis entre revisoes para comparacoes confiaveis.
 
+Use `--category=form` para filtrar pelo prefixo antes de `:` ou `/`, sem
+distinguir maiúsculas e acentos. IDs sem prefixo ficam na categoria `geral`.
+O filtro pode ser combinado com status e busca e é aplicado antes da paginação.
+
 ## Interpretacao responsavel
 
 **Nao e um validador automatico de WCAG nem certificacao de conformidade.** Os resultados dependem de revisoes manuais qualificadas. A taxa de aprovacao considera apenas itens aplicaveis; quando nenhum e aplicavel, retorna `null`. Evidencias vazias geram alertas de qualidade, nao aprovacao automatica.

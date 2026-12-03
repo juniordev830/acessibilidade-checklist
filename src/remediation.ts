@@ -1,5 +1,5 @@
 import { Assessment, Check, Status, validateAssessment } from "./report";
-import { summarizeCategories } from "./analytics";
+import { categoryForCheck, summarizeCategories } from "./analytics";
 
 export interface RemediationTask {
   id: string;
@@ -25,16 +25,12 @@ export interface ReviewChange {
   titulo?: string;
 }
 const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
-function category(id: string): string {
-  const separator = id.search(/[:/]/);
-  return separator < 0 ? "geral" : id.slice(0, separator).trim() || "geral";
-}
 export function buildRemediationPlan(assessment: Assessment): RemediationPlan {
   const pending = assessment.itens.filter((item) => item.status === "pendente");
   const tasks: RemediationTask[] = pending.map((item) => {
     const missing = !item.evidencia.trim();
     return {
-      id: item.id, titulo: item.titulo, categoria: category(item.id),
+      id: item.id, titulo: item.titulo, categoria: categoryForCheck(item.id),
       evidencia: item.evidencia, evidenciaAusente: missing,
       proximoPasso: missing
         ? "Reproduzir a verificacao e documentar o problema antes de propor correcao."
