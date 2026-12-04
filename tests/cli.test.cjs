@@ -175,3 +175,29 @@ test("cli rejeita parametro desconhecido", () => withFixtures((now) => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /desconhecida/);
 }));
+
+test("cli filtra por categoria exata antes de paginar", () => {
+  const dados = { ...sample, itens: [
+    { ...sample.itens[0], id: "fórm:1" },
+    { ...sample.itens[1], id: "Form/2" },
+    { ...sample.itens[1], id: "formulario:3" },
+    { ...sample.itens[1], id: "teclado" },
+  ] };
+  const result = run(["-", "--format=json", "--category=FORM", "--limit=1"], JSON.stringify(dados));
+  assert.equal(result.status, 0, result.stderr);
+  const { paginacao, itens } = JSON.parse(result.stdout);
+  assert.equal(paginacao.total, 2);
+  assert.equal(itens.length, 1);
+  assert.match(itens[0].id, /^(fórm:1|Form\/2)$/);
+
+  const geral = run(["-", "--format=json", "--category=geral"], JSON.stringify(dados));
+  assert.equal(geral.status, 0, geral.stderr);
+  assert.deepEqual(JSON.parse(geral.stdout).itens.map(({ id }) => id), ["teclado"]);
+});
+
+test("cli rejeita filtro de categoria vazio", () => {
+  const result = run(["-", "--category= "], JSON.stringify(sample));
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /categoria de filtro invalida/);
+});

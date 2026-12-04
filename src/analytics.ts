@@ -5,6 +5,7 @@ export type SortDirection = "asc" | "desc";
 export interface FilterOptions {
   status?: Status;
   query?: string;
+  category?: string;
   sort?: SortKey;
   direction?: SortDirection;
   offset?: number;
@@ -46,6 +47,10 @@ const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true
 function normalized(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 }
+export function categoryForCheck(id: string): string {
+  const separator = id.search(/[:/]/);
+  return separator < 0 ? "geral" : id.slice(0, separator).trim() || "geral";
+}
 function assertInteger(value: number, label: string, min: number, max: number): void {
   if (!Number.isSafeInteger(value) || value < min || value > max) {
     throw new Error(label + " deve estar entre " + min + " e " + max);
@@ -60,8 +65,17 @@ export function filterChecks(assessment: Assessment, options: FilterOptions = {}
   if (!["id", "titulo", "status"].includes(sort)) throw new Error("ordenacao invalida");
   if (!["asc", "desc"].includes(direction)) throw new Error("direcao invalida");
   const term = normalized(query.trim());
+  let category: string | undefined;
+  if (options.category !== undefined) {
+    if (typeof options.category !== "string" || !options.category.trim()
+        || options.category.length > 200) {
+      throw new Error("categoria de filtro invalida");
+    }
+    category = normalized(options.category.trim());
+  }
   const selected = assessment.itens.filter((item) => {
     if (status && item.status !== status) return false;
+    if (category !== undefined && normalized(categoryForCheck(item.id)) !== category) return false;
     if (!term) return true;
     return [item.id, item.titulo, item.evidencia].some((part) => normalized(part).includes(term));
   });
@@ -120,8 +134,7 @@ export function inspectEvidence(assessment: Assessment): QualityFinding[] {
 export function summarizeCategories(assessment: Assessment): CategorySummary[] {
   const groups = new Map<string, CategorySummary>();
   for (const item of assessment.itens) {
-    const separator = item.id.search(/[:/]/);
-    const categoria = separator < 0 ? "geral" : item.id.slice(0, separator).trim() || "geral";
+    const categoria = categoryForCheck(item.id);
     let group = groups.get(categoria);
     if (!group) {
       group = { categoria, total: 0, aprovado: 0, pendente: 0, nao_aplicavel: 0 };
