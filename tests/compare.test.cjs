@@ -53,6 +53,9 @@ test("alteracao de titulo e detectada sem alterar o status", () => {
   const result = compareAssessments(a, b).alteracoes[0];
   assert.equal(result.tituloAlterado, true);
   assert.equal(result.tipo, "inalterado");
+  const markdown = renderComparisonMarkdown(compareAssessments(a, b));
+  assert.match(markdown, /Titulo alterado/);
+  assert.ok(markdown.includes("| a | Titulo atualizado | pendente | pendente | Status inalterado | Nao | Sim |"));
 });
 test("markdown apresenta resumo e tabela de transicoes", () => {
   const markdown = renderComparisonMarkdown(compareAssessments(previous(), current()));

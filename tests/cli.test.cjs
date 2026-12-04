@@ -102,6 +102,18 @@ test("cli compara avaliacoes", () => withFixtures((now, old) => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /1 melhorias/);
 }));
+test("cli distingue revisao no titulo de alteracao de status ou evidencia", () => withFixtures((now, old) => {
+  writeFileSync(old, JSON.stringify({ ...sample, data: "2026-11-01" }));
+  const items = sample.itens.map((x) => x.id === "teclado"
+    ? { ...x, titulo: "Navegacao por teclado" }
+    : { ...x, evidencia: "Rótulo ainda ausente" });
+  writeFileSync(now, JSON.stringify({ ...sample, itens: items }));
+  const result = run([now, "--compare=" + old]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes("| teclado | Navegacao por teclado | aprovado | aprovado | Status inalterado | Nao | Sim |"));
+  assert.ok(result.stdout.includes("| rotulos | Rotulos | pendente | pendente | Status inalterado | Sim | Nao |"));
+  assert.match(result.stdout, /2 sem mudanca de status/);
+}));
 test("cli rejeita formato invalido", () => withFixtures((now) => {
   const result = run([now, "--format=xml"]);
   assert.equal(result.status, 2);

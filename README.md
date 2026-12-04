@@ -51,7 +51,7 @@ O filtro pode ser combinado com status e busca e é aplicado antes da paginaçã
 
 **Nao e um validador automatico de WCAG nem certificacao de conformidade.** Os resultados dependem de revisoes manuais qualificadas. A taxa de aprovacao considera apenas itens aplicaveis; quando nenhum e aplicavel, retorna `null`. Evidencias vazias geram alertas de qualidade, nao aprovacao automatica.
 
-A comparacao exige mesma URL e data anterior nao posterior a data atual. Um item removido e reportado como removido, nao como melhoria. Mudancas envolvendo `nao_aplicavel` sao classificadas separadamente.
+A comparacao exige mesma URL e data anterior nao posterior a data atual. O relatório de comparação em Markdown sinaliza mudanças de título e evidência separadamente, mesmo quando o status não muda. Um item removido e reportado como removido, nao como melhoria. Mudancas envolvendo `nao_aplicavel` sao classificadas separadamente.
 
 Os arquivos sao processados localmente. **Nao armazene dados sensiveis em repositorios publicos.** A exportacao CSV evita interpretacao de formulas por planilhas, mas nao substitui controles de seguranca da ferramenta de destino.
 

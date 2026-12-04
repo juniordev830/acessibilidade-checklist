@@ -80,7 +80,7 @@ function md(value: string): string {
 const names: Record<ChangeKind, string> = {
   novo: "Novo", removido: "Removido", melhorou: "Melhorou",
   regrediu: "Regrediu", aplicabilidade: "Aplicabilidade alterada",
-  inalterado: "Inalterado",
+  inalterado: "Status inalterado",
 };
 export function renderComparisonMarkdown(comparison: Comparison): string {
   const s = comparison.resumo;
@@ -90,15 +90,16 @@ export function renderComparisonMarkdown(comparison: Comparison): string {
     "**Periodo:** " + comparison.dataAnterior + " ate " + comparison.dataAtual, "",
     "**Mudancas:** " + s.melhorou + " melhorias, " + s.regrediu +
       " regressoes, " + s.novo + " novos, " + s.removido + " removidos, " +
-      s.aplicabilidade + " alteracoes de aplicabilidade, " + s.inalterado + " inalterados.", "",
+      s.aplicabilidade + " alteracoes de aplicabilidade, " + s.inalterado + " sem mudanca de status.", "",
     "> Comparacao de verificacoes manuais, nao certificacao WCAG.", "",
-    "| ID | Criterio | Antes | Depois | Mudanca | Evidencia alterada |", 
-    "| --- | --- | --- | --- | --- | --- |",
+    "| ID | Criterio | Antes | Depois | Mudanca | Evidencia alterada | Titulo alterado |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
   ];
   for (const item of comparison.alteracoes) {
     lines.push("| " + md(item.id) + " | " + md(item.titulo) +
       " | " + (item.antes ?? "—") + " | " + (item.depois ?? "—") +
-      " | " + names[item.tipo] + " | " + (item.evidenciaAlterada ? "Sim" : "Nao") + " |");
+      " | " + names[item.tipo] + " | " + (item.evidenciaAlterada ? "Sim" : "Nao") +
+      " | " + (item.tituloAlterado ? "Sim" : "Nao") + " |");
   }
   return lines.join("\n") + "\n";
 }
