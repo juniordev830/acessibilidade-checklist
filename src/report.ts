@@ -26,7 +26,7 @@ function requiredText(value: unknown, label: string, max = 500): string {
   return value.trim();
 }
 
-export function validateAssessment(value: unknown): Assessment {
+export function validateAssessment(value: unknown, includeItemIds = true): Assessment {
   if (!record(value)) throw new Error("Avaliacao deve ser um objeto");
   const pagina = requiredText(value.pagina, "pagina", 400);
   const data = requiredText(value.data, "data", 10);
@@ -42,12 +42,15 @@ export function validateAssessment(value: unknown): Assessment {
   const itens: Check[] = value.itens.map((entry: unknown, index: number) => {
     if (!record(entry)) throw new Error("item " + (index + 1) + ": objeto esperado");
     const id = requiredText(entry.id, "id", 80);
-    if (ids.has(id)) throw new Error("id duplicado: " + id);
+    const itemLabel = includeItemIds ? id : String(index + 1);
+    if (ids.has(id)) throw new Error(
+      includeItemIds ? "id duplicado: " + id : "id duplicado no item " + itemLabel,
+    );
     ids.add(id);
     const titulo = requiredText(entry.titulo, "titulo", 240);
-    if (!statuses.includes(entry.status as Status)) throw new Error("status invalido no item " + id);
+    if (!statuses.includes(entry.status as Status)) throw new Error("status invalido no item " + itemLabel);
     if (typeof entry.evidencia !== "string" || entry.evidencia.length > 4000) {
-      throw new Error("evidencia invalida no item " + id);
+      throw new Error("evidencia invalida no item " + itemLabel);
     }
     return { id, titulo, status: entry.status as Status, evidencia: entry.evidencia };
   });

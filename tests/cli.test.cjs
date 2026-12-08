@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { mkdtempSync, writeFileSync, rmSync } = require("node:fs");
+const { mkdtempSync, readFileSync, writeFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const sample = {
@@ -253,6 +253,49 @@ test("histórico conta mudanças de evidência sem confundir lacunas ou status",
     assert.match(markdown.stdout, /teclado[^\n]*Mudancas de evidencia: 2/);
     assert.doesNotMatch(markdown.stdout, /controle[^\n]*Mudancas de evidencia:/);
     assert.doesNotMatch(markdown.stdout, /SINTETICA_/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("historico localiza a origem invalida e recupera apos corrigir a entrada", () => {
+  const dir = mkdtempSync(join(tmpdir(), "historico-recuperacao-"));
+  try {
+    const paths = ["anterior-1", "anterior-2", "atual"].map(name => join(dir, name + ".json"));
+    const fixtures = paths.map((path, i) => JSON.stringify({
+      pagina: "Página inteiramente fictícia",
+      data: "2026-12-0" + (i + 1),
+      itens: [{ id: "visual:1", titulo: "Critério sintético", status: "pendente", evidencia: "" }],
+    }));
+    const args = [paths[2], "--history=" + paths.slice(0, 2).join(","), "--format=json"];
+    for (const [index, content, label, reason] of [
+      [1, "marcador-privado-ficticio = quebrado", /Historico, entrada 2:/, /JSON invalido/],
+      [2, JSON.stringify({ ...JSON.parse(fixtures[2]), itens: [{
+        id: "marcador-privado-ficticio", titulo: "Teste", status: "inválido", evidencia: "",
+      }] }), /Avaliacao atual:/, /status invalido no item 1/],
+    ]) {
+      fixtures.forEach((fixture, i) => writeFileSync(paths[i], i === index ? content : fixture));
+      const failed = spawnSync(process.execPath, ["dist/cli.js", ...args], { encoding: "utf8", timeout: 10000 });
+      assert.equal(failed.status, 2, failed.stderr);
+      assert.equal(failed.stdout, "");
+      assert.match(failed.stderr, label);
+      assert.match(failed.stderr, reason);
+      assert.doesNotMatch(failed.stderr, /marcador|\bat\b/);
+      assert.ok(!failed.stderr.includes(dir));
+      assert.equal(readFileSync(paths[index], "utf8"), content);
+      writeFileSync(paths[index], fixtures[index]);
+      const restored = spawnSync(process.execPath, ["dist/cli.js", ...args], { encoding: "utf8", timeout: 10000 });
+      assert.equal(restored.status, 0, restored.stderr);
+      assert.deepEqual(JSON.parse(restored.stdout).snapshots.map(snapshot => snapshot.data),
+        ["2026-12-01", "2026-12-02", "2026-12-03"]);
+    }
+
+    const missing = run([paths[2], "--history=" + paths[0] + "," + join(dir, "ausente.json")]);
+    assert.equal(missing.status, 2, missing.stderr);
+    assert.equal(missing.stdout, "");
+    assert.match(missing.stderr, /Historico, entrada 2: falha de leitura \(ENOENT\)/);
+    assert.ok(!missing.stderr.includes(dir));
+    assert.doesNotMatch(missing.stderr, /ausente\.json/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -20,7 +20,7 @@ function parseInteger(value: string, name: string): number {
   if (!Number.isSafeInteger(number)) throw new Error(name + " fora do intervalo seguro");
   return number;
 }
-function readAssessment(path: string, fromStdin = false) {
+function readAssessment(path: string, fromStdin = false, includeItemIds = true) {
   let data: Uint8Array;
   if (fromStdin) {
     const buffer = new Uint8Array(MAX_INPUT_BYTES + 1);
@@ -43,8 +43,22 @@ function readAssessment(path: string, fromStdin = false) {
   // Buffer.toString("utf8") replaces malformed byte sequences with U+FFFD.
   // A strict decoder rejects corruption rather than silently changing evidence.
   const json = new TextDecoder("utf-8", { fatal: true }).decode(data);
-  return validateAssessment(JSON.parse(json) as unknown);
+  return validateAssessment(JSON.parse(json) as unknown, includeItemIds);
 }
+function readHistoryAssessment(path: string, label: string, fromStdin = false) {
+  try {
+    return readAssessment(path, fromStdin, false);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    const code = "code" in error ? error.code : undefined;
+    const detail = error instanceof SyntaxError ? "JSON invalido"
+      : code === "ERR_ENCODING_INVALID_ENCODED_DATA" ? "UTF-8 invalido"
+      : typeof code === "string" ? "falha de leitura (" + code + ")"
+      : error.message;
+    throw new Error(label + ": " + detail);
+  }
+}
+
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0].startsWith("--")) {
@@ -93,7 +107,6 @@ function main(): void {
       default: throw new Error("opcao desconhecida: " + name);
     }
   }
-  const assessment = readAssessment(args[0], args[0] === "-");
   if (comparePath !== undefined && historyPaths !== undefined) {
     throw new Error("comparacao e historico nao podem ser combinados");
   }
@@ -105,12 +118,16 @@ function main(): void {
     if (paths.length < 1 || paths.length > 51 || paths.some((path) => !path.trim())) {
       throw new Error("historico exige entre 1 e 51 arquivos anteriores");
     }
-    const history = buildHistory([...paths.map((path) => readAssessment(path.trim())), assessment]);
+    const current = readHistoryAssessment(args[0], "Avaliacao atual", args[0] === "-");
+    const previous = paths.map((path, index) =>
+      readHistoryAssessment(path.trim(), "Historico, entrada " + (index + 1)));
+    const history = buildHistory([...previous, current]);
     process.stdout.write(format === "json"
       ? JSON.stringify(history, null, 2) + "\n"
       : renderHistoryMarkdown(history));
     return;
   }
+  const assessment = readAssessment(args[0], args[0] === "-");
   if (comparePath !== undefined) {
     if (format !== "markdown" || Object.keys(options).length) {
       throw new Error("comparacao nao aceita filtros nem outros formatos");
