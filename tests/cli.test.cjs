@@ -213,3 +213,47 @@ test("cli rejeita filtro de categoria vazio", () => {
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /categoria de filtro invalida/);
 });
+
+test("histórico conta mudanças de evidência sem confundir lacunas ou status", () => {
+  const dir = mkdtempSync(join(tmpdir(), "historico-evidencia-"));
+  const controle = {
+    id: "controle", titulo: "Controle", status: "aprovado", evidencia: "Evidência constante",
+  };
+  const check = {
+    id: "teclado", titulo: "Navegação", status: "pendente", evidencia: "SINTETICA_1",
+  };
+  const inputs = [
+    [controle, check],
+    [controle, { ...check, evidencia: "SINTETICA_2" }],
+    [controle],
+    [controle, { ...check, evidencia: "SINTETICA_3" }],
+    [controle, { ...check, evidencia: "SINTETICA_4", status: "aprovado" }],
+  ];
+  try {
+    const paths = inputs.map((itens, index) => {
+      const file = join(dir, `dia-${index + 1}.json`);
+      writeFileSync(file, JSON.stringify({
+        pagina: "https://exemplo.local", data: `2026-11-0${index + 1}`, itens,
+      }));
+      return file;
+    });
+    const args = [paths.at(-1), "--history=" + paths.slice(0, -1).join(",")];
+    const json = run([...args, "--format=json"]);
+    assert.equal(json.status, 0, json.stderr);
+    const report = JSON.parse(json.stdout);
+    const criterion = report.criterios.find((item) => item.id === "teclado");
+    assert.equal(criterion.mudancasDeEvidencia, 2);
+    assert.equal(criterion.mudancasDeStatus, 1);
+    assert.equal(report.criterios.find((item) => item.id === "controle").mudancasDeEvidencia, 0);
+    assert.deepEqual(report.totais, { melhorias: 1, regressoes: 0, inclusoes: 1, remocoes: 1 });
+    assert.doesNotMatch(json.stdout, /SINTETICA_/);
+
+    const markdown = run(args);
+    assert.equal(markdown.status, 0, markdown.stderr);
+    assert.match(markdown.stdout, /teclado[^\n]*Mudancas de evidencia: 2/);
+    assert.doesNotMatch(markdown.stdout, /controle[^\n]*Mudancas de evidencia:/);
+    assert.doesNotMatch(markdown.stdout, /SINTETICA_/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
