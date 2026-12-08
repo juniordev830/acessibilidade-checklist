@@ -76,6 +76,12 @@ node dist/cli.js atual.json --history=anterior1.json,anterior2.json --format=jso
 
 O historico aceita entre 2 e 52 avaliacoes, datas estritamente crescentes e a mesma pagina. Relata transicoes por criterio e regressoes, sem considerar itens excluidos como melhorias. Nao infere resultados de testes de acessibilidade; apenas compara evidencias registradas manualmente.
 
+A trajetória mostra quantas vezes a evidência de cada critério mudou entre
+avaliações consecutivas que contêm o mesmo ID. É uma contagem separada:
+não muda o status, não conta ausências e não inclui o texto da evidência.
+O JSON inclui `mudancasDeEvidencia`; o Markdown mostra apenas contagens
+positivas. Veja os [critérios](docs/specs/mudancas-de-evidencia.md).
+
 ## Documentação de desenvolvimento
 
 O [guia de validação e evolução](docs/GUIA_DE_VALIDACAO.md) registra o estado atual, os testes e os próximos incrementos deste projeto.

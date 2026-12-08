@@ -14,6 +14,7 @@ export interface HistoryItem {
   primeiraData: string;
   ultimaData: string;
   mudancasDeStatus: number;
+  mudancasDeEvidencia: number;
 }
 export interface HistoryRegression {
   id: string;
@@ -87,17 +88,22 @@ export function buildHistory(assessments: readonly Assessment[]): History {
     const entries = itemsByAssessment.map((items) => items.get(id));
     const indexes = entries.flatMap((entry, index) => entry ? [index] : []);
     const last = entries[indexes[indexes.length - 1]]!;
-    let changes = 0;
+    let statusChanges = 0;
+    let evidenceChanges = 0;
     for (let index = 1; index < entries.length; index++) {
-      if (entries[index - 1] && entries[index] &&
-          entries[index - 1]!.status !== entries[index]!.status) changes++;
+      const before = entries[index - 1];
+      const after = entries[index];
+      if (!before || !after) continue;
+      if (before.status !== after.status) statusChanges++;
+      if (before.evidencia !== after.evidencia) evidenceChanges++;
     }
     return {
       id, titulo: last.titulo,
       estados: entries.map((entry) => entry?.status ?? null),
       primeiraData: assessments[indexes[0]].data,
       ultimaData: assessments[indexes[indexes.length - 1]].data,
-      mudancasDeStatus: changes,
+      mudancasDeStatus: statusChanges,
+      mudancasDeEvidencia: evidenceChanges,
     };
   });
   return { pagina, snapshots, criterios, regressoes: regressions, totais: totals };
@@ -126,8 +132,11 @@ export function renderHistoryMarkdown(history: History): string {
   }
   lines.push("", "## Trajetoria por criterio", "");
   for (const item of history.criterios) {
+    const evidenceNote = item.mudancasDeEvidencia > 0
+      ? " | Mudancas de evidencia: " + item.mudancasDeEvidencia
+      : "";
     lines.push("- **" + md(item.id) + "** (" + md(item.titulo) + "): " +
-      item.estados.map((state) => state ?? "ausente").join(" → "));
+      item.estados.map((state) => state ?? "ausente").join(" → ") + evidenceNote);
   }
   lines.push("", "## Regressoes observadas", "");
   if (!history.regressoes.length) lines.push("Nenhuma regressao de status registrada.");
