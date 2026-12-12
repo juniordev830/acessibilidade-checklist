@@ -61,7 +61,7 @@ Interface web, armazenamento editavel, trilha de revisoes assinada e mapeamento 
 
 ## Planejamento de correcoes e historico
 
-O formato `plan` gera um backlog de itens pendentes com checkboxes e instrucoes para coleta de evidencia, sem inventar severidade ou estimativa de esforco:
+O formato `plan` gera um backlog de itens pendentes com checkboxes e instrucoes para coleta de evidencia, sem inventar severidade ou estimativa de esforco. No plano, `--offset` e `--limit` paginam somente as pendências que correspondem aos filtros:
 
 ```bash
 node dist/cli.js examples/avaliacao.json --format=plan > plano.md
