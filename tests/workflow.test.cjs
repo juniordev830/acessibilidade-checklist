@@ -64,3 +64,29 @@ test("cli aceita plano filtrado", () => withFiles((old) => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Pendentes:.*1/);
 }));
+
+test("cli pagina o plano depois de separar as pendencias", () => withFiles((old) => {
+  writeFileSync(old, JSON.stringify({
+    pagina: "https://exemplo.local", data: "2026-11-01",
+    itens: [
+      { id: "form:a", titulo: "Campo validado", status: "aprovado", evidencia: "Teste manual" },
+      { id: "form:b", titulo: "Rotulo ausente", status: "pendente", evidencia: "" },
+      { id: "form:c", titulo: "Campo opcional", status: "nao_aplicavel", evidencia: "" },
+      { id: "form:d", titulo: "Foco invisivel", status: "pendente", evidencia: "" },
+    ],
+  }));
+  const args = [old, "--format=plan", "--category=form", "--limit=1"];
+  const first = run(args);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /^## form:b — Rotulo ausente$/m);
+  assert.doesNotMatch(first.stdout, /Foco invisivel/);
+
+  const second = run([...args, "--offset=1"]);
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /^## form:d — Foco invisivel$/m);
+  assert.doesNotMatch(second.stdout, /Rotulo ausente/);
+
+  const approved = run([...args, "--status=aprovado"]);
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.match(approved.stdout, /Nenhum item pendente/);
+}));

@@ -139,12 +139,14 @@ function main(): void {
     process.stdout.write(renderSummaryJson(assessment, options));
     return;
   }
-  const selected = filterChecks(assessment, options);
   if (format === "plan") {
+    const pending = { ...assessment, itens: assessment.itens.filter((item) => item.status === "pendente") };
+    const selected = filterChecks(pending, options);
     process.stdout.write(renderRemediationMarkdown(
-      buildRemediationPlan({ ...assessment, itens: selected.itens })));
+      buildRemediationPlan({ ...pending, itens: selected.itens })));
     return;
   }
+  const selected = filterChecks(assessment, options);
   if (format === "csv") {
     process.stdout.write(renderCsv(assessment, selected.itens));
   } else {
