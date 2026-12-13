@@ -129,10 +129,13 @@ function main(): void {
   }
   const assessment = readAssessment(args[0], args[0] === "-");
   if (comparePath !== undefined) {
-    if (format !== "markdown" || Object.keys(options).length) {
-      throw new Error("comparacao nao aceita filtros nem outros formatos");
+    if (Object.keys(options).length || !["markdown", "json"].includes(format)) {
+      throw new Error("comparacao nao aceita filtros e requer markdown ou json");
     }
-    process.stdout.write(renderComparisonMarkdown(compareAssessments(readAssessment(comparePath), assessment)));
+    const comparison = compareAssessments(readAssessment(comparePath), assessment);
+    process.stdout.write(format === "json"
+      ? JSON.stringify(comparison, null, 2) + "\n"
+      : renderComparisonMarkdown(comparison));
     return;
   }
   if (format === "json") {
