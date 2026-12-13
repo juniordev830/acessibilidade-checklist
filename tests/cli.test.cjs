@@ -300,3 +300,32 @@ test("historico localiza a origem invalida e recupera apos corrigir a entrada", 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("cli exporta comparacao estruturada sem o texto das evidencias", () => withFixtures((now, old) => {
+  const previous = { ...sample, data: "2026-11-01", itens: sample.itens.map((item) => ({
+    ...item, status: "pendente", evidencia: "Evidência anterior fictícia",
+  })) };
+  writeFileSync(old, JSON.stringify(previous));
+  const before = [readFileSync(now, "utf8"), readFileSync(old, "utf8")];
+
+  const result = run([now, "--compare=" + old, "--format=json"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.deepEqual(JSON.parse(result.stdout), {
+    pagina: sample.pagina, dataAnterior: previous.data, dataAtual: sample.data,
+    resumo: { novo: 0, removido: 0, melhorou: 1, regrediu: 0, aplicabilidade: 0, inalterado: 1 },
+    alteracoes: [
+      { id: "rotulos", titulo: "Rotulos", antes: "pendente", depois: "pendente",
+        tipo: "inalterado", evidenciaAlterada: true, tituloAlterado: false },
+      { id: "teclado", titulo: "Teclado", antes: "pendente", depois: "aprovado",
+        tipo: "melhorou", evidenciaAlterada: true, tituloAlterado: false },
+    ],
+  });
+  assert.deepEqual([readFileSync(now, "utf8"), readFileSync(old, "utf8")], before);
+
+  const different = run(["-", "--compare=" + old, "--format=json"],
+    JSON.stringify({ ...sample, pagina: "https://exemplo.local/diferente" }));
+  assert.equal(different.status, 2);
+  assert.equal(different.stdout, "");
+  assert.match(different.stderr, /mesma pagina/);
+}));
