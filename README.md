@@ -48,6 +48,11 @@ Use `--category=form` para filtrar pelo prefixo antes de `:` ou `/`, sem
 distinguir maiúsculas e acentos. IDs sem prefixo ficam na categoria `geral`.
 O filtro pode ser combinado com status e busca e é aplicado antes da paginação.
 
+Use `--evidence=missing` para localizar itens sem evidência (inclusive campos
+contendo só espaços) ou `--evidence=present` para selecionar itens com evidência.
+O filtro combina com status, busca e categoria antes da paginação e vale
+também no plano de correção, sem alterar a avaliação original.
+
 ## Interpretacao responsavel
 
 **Nao e um validador automatico de WCAG nem certificacao de conformidade.** Os resultados dependem de revisoes manuais qualificadas. A taxa de aprovacao considera apenas itens aplicaveis; quando nenhum e aplicavel, retorna `null`. Evidencias vazias geram alertas de qualidade, nao aprovacao automatica.

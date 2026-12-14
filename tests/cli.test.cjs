@@ -329,3 +329,20 @@ test("cli exporta comparacao estruturada sem o texto das evidencias", () => with
   assert.equal(different.stdout, "");
   assert.match(different.stderr, /mesma pagina/);
 }));
+
+test("cli seleciona pendências sem evidência antes de paginar", () => {
+  const input = JSON.stringify({ ...sample, itens: [
+    ...sample.itens,
+    { id: "zoom", titulo: "Zoom", status: "pendente", evidencia: "   " },
+    { id: "fonte", titulo: "Fonte", status: "aprovado", evidencia: "" },
+  ] });
+  const output = run(["-", "--format=json", "--status=pendente", "--evidence=missing", "--limit=1"], input);
+  assert.equal(output.status, 0, output.stderr);
+  assert.deepEqual(JSON.parse(output.stdout).itens.map((item) => item.id), ["zoom"]);
+  const present = run(["-", "--format=json", "--status=pendente", "--evidence=present"], input);
+  assert.equal(present.status, 0, present.stderr);
+  assert.deepEqual(JSON.parse(present.stdout).itens.map((item) => item.id), ["rotulos"]);
+  const invalid = run(["-", "--evidence=unknown"], input);
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, "");
+});

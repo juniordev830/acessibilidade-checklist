@@ -62,7 +62,7 @@ function readHistoryAssessment(path: string, label: string, fromStdin = false) {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0].startsWith("--")) {
-    throw new Error("Uso: node dist/cli.js arquivo.json|- [--format=markdown|csv|json|plan] [--status=pendente] [--query=texto] [--category=nome] [--sort=id|titulo|status] [--offset=0] [--limit=100] [--compare=anterior.json]");
+    throw new Error("Uso: node dist/cli.js arquivo.json|- [--format=markdown|csv|json|plan] [--status=pendente] [--query=texto] [--category=nome] [--evidence=present|missing] [--sort=id|titulo|status] [--offset=0] [--limit=100] [--compare=anterior.json]");
   }
   const options: FilterOptions = {};
   let format = "markdown";
@@ -86,6 +86,10 @@ function main(): void {
         break;
       case "query": options.query = value; break;
       case "category": options.category = value; break;
+      case "evidence":
+        if (value !== "present" && value !== "missing") throw new Error("filtro de evidencia invalido");
+        options.evidence = value;
+        break;
       case "sort":
         if (!["id", "titulo", "status"].includes(value)) throw new Error("ordenacao invalida");
         options.sort = value as FilterOptions["sort"];

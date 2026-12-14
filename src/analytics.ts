@@ -6,6 +6,7 @@ export interface FilterOptions {
   status?: Status;
   query?: string;
   category?: string;
+  evidence?: "present" | "missing";
   sort?: SortKey;
   direction?: SortDirection;
   offset?: number;
@@ -64,6 +65,8 @@ export function filterChecks(assessment: Assessment, options: FilterOptions = {}
   if (typeof query !== "string" || query.length > 200) throw new Error("consulta invalida");
   if (!["id", "titulo", "status"].includes(sort)) throw new Error("ordenacao invalida");
   if (!["asc", "desc"].includes(direction)) throw new Error("direcao invalida");
+  const { evidence } = options;
+  if (evidence !== undefined && evidence !== "present" && evidence !== "missing") throw new Error("filtro de evidencia invalido");
   const term = normalized(query.trim());
   let category: string | undefined;
   if (options.category !== undefined) {
@@ -74,6 +77,7 @@ export function filterChecks(assessment: Assessment, options: FilterOptions = {}
     category = normalized(options.category.trim());
   }
   const selected = assessment.itens.filter((item) => {
+    if (evidence !== undefined && Boolean(item.evidencia.trim()) !== (evidence === "present")) return false;
     if (status && item.status !== status) return false;
     if (category !== undefined && normalized(categoryForCheck(item.id)) !== category) return false;
     if (!term) return true;
