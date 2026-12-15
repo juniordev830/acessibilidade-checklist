@@ -131,17 +131,18 @@ function main(): void {
       : renderHistoryMarkdown(history));
     return;
   }
-  const assessment = readAssessment(args[0], args[0] === "-");
   if (comparePath !== undefined) {
     if (Object.keys(options).length || !["markdown", "json"].includes(format)) {
       throw new Error("comparacao nao aceita filtros e requer markdown ou json");
     }
+    const assessment = readAssessment(args[0], args[0] === "-");
     const comparison = compareAssessments(readAssessment(comparePath), assessment);
     process.stdout.write(format === "json"
       ? JSON.stringify(comparison, null, 2) + "\n"
       : renderComparisonMarkdown(comparison));
     return;
   }
+  const assessment = readAssessment(args[0], args[0] === "-");
   if (format === "json") {
     process.stdout.write(renderSummaryJson(assessment, options));
     return;

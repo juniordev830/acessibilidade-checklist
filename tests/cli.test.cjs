@@ -388,3 +388,12 @@ test("cli rejeita Unicode incompleto sem corromper texto válido na exportação
   assert.equal(valid.status, 0, valid.stderr);
   assert.ok(valid.stdout.includes(text));
 });
+
+test("comparação rejeita opções incompatíveis antes de ler a avaliação", () => withFixtures((_now, old) => {
+  for (const flag of ["--format=csv", "--status=pendente"]) {
+    const result = run(["-", "--compare=" + old, flag], "não é JSON");
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /comparacao nao aceita filtros e requer markdown ou json/);
+  }
+}));
