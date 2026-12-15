@@ -366,3 +366,25 @@ test("totals nao aceita mistura com relatorios de comparacao ou historico", () =
     assert.match(result.stderr, /comparacao|historico/);
   }
 }));
+
+test("cli rejeita Unicode incompleto sem corromper texto válido na exportação", () => {
+  for (const field of ["pagina", "id", "titulo", "evidencia"]) {
+    for (const invalid of ["\uD800", "\uDC00"]) {
+      const input = structuredClone(sample);
+      (field === "pagina" ? input : input.itens[0])[field] = "Teste " + invalid;
+      for (const format of ["csv", "totals"]) {
+        const result = run(["-", "--format=" + format], JSON.stringify(input));
+        assert.equal(result.status, 2, field + " " + format);
+        assert.equal(result.stdout, "");
+        assert.match(result.stderr, /Unicode incompleto/);
+      }
+    }
+  }
+
+  const text = "Foco visível 🧭";
+  const input = structuredClone(sample);
+  input.itens[0].evidencia = text;
+  const valid = run(["-", "--format=csv"], JSON.stringify(input));
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.ok(valid.stdout.includes(text));
+});

@@ -19,10 +19,18 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function assertCompleteUnicode(value: string, label: string): void {
+  // In Unicode mode, valid surrogate pairs are matched as a single code point.
+  if (/[\uD800-\uDFFF]/u.test(value)) {
+    throw new Error(label + ": Unicode incompleto");
+  }
+}
+
 function requiredText(value: unknown, label: string, max = 500): string {
   if (typeof value !== "string" || !value.trim() || value.length > max) {
     throw new Error(label + ": texto obrigatorio, ate " + max + " caracteres");
   }
+  assertCompleteUnicode(value, label);
   return value.trim();
 }
 
@@ -52,6 +60,7 @@ export function validateAssessment(value: unknown, includeItemIds = true): Asses
     if (typeof entry.evidencia !== "string" || entry.evidencia.length > 4000) {
       throw new Error("evidencia invalida no item " + itemLabel);
     }
+    assertCompleteUnicode(entry.evidencia, "evidencia");
     return { id, titulo, status: entry.status as Status, evidencia: entry.evidencia };
   });
   return { pagina, data, itens };

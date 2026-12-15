@@ -22,7 +22,8 @@ A interface de linha de comando aceita apenas arquivos JSON regulares com até *
 (1.000.000 bytes) por avaliação. Entradas maiores são rejeitadas antes da análise
 para reduzir consumo de memória. O arquivo deve usar UTF-8 válido; bytes inválidos
 são rejeitados para não modificar silenciosamente os textos de evidências.
-UTF-8 com BOM é aceito. O limite também se aplica aos arquivos usados
+Escapes JSON que representam apenas metade de um caractere Unicode também são
+rejeitados; acentos e emojis válidos são preservados. UTF-8 com BOM é aceito. O limite também se aplica aos arquivos usados
 em comparações e históricos.
 
 ## Executar
