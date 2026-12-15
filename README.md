@@ -40,7 +40,7 @@ node dist/cli.js atual.json --compare=anterior.json > evolucao.md
 node dist/cli.js atual.json --compare=anterior.json --format=json > evolucao.json
 ```
 
-Opcoes: `--format=markdown|csv|json`, `--status=aprovado|pendente|nao_aplicavel`, `--query=texto`, `--sort=id|titulo|status`, `--direction=asc|desc` (ordem crescente ou decrescente), `--offset=N`, `--limit=N` (1 a 100), `--compare=arquivo.json`. O formato padrao e Markdown. Comparações aceitam Markdown (padrão) ou JSON, sem filtros.
+Opcoes: `--format=markdown|csv|json|plan|totals`, `--status=aprovado|pendente|nao_aplicavel`, `--query=texto`, `--sort=id|titulo|status`, `--direction=asc|desc` (ordem crescente ou decrescente), `--offset=N`, `--limit=N` (1 a 100), `--compare=arquivo.json`. O formato padrao e Markdown. Comparações aceitam Markdown (padrão) ou JSON, sem filtros.
 
 O campo `id` pode usar prefixos como `form:rotulos` e `midia:legendas` para agrupar criterios. IDs precisam permanecer estaveis entre revisoes para comparacoes confiaveis.
 
@@ -52,6 +52,11 @@ Use `--evidence=missing` para localizar itens sem evidência (inclusive campos
 contendo só espaços) ou `--evidence=present` para selecionar itens com evidência.
 O filtro combina com status, busca e categoria antes da paginação e vale
 também no plano de correção, sem alterar a avaliação original.
+
+Para compartilhar só a contagem de itens que correspondem aos filtros, use
+`node dist/cli.js examples/avaliacao.json --format=totals --status=pendente`.
+A saída é um JSON com apenas `total`, calculado antes da paginação, sem URL,
+data, nomes dos itens ou evidências. Não combina com comparação ou histórico.
 
 ## Interpretacao responsavel
 
