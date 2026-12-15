@@ -41,7 +41,7 @@ node dist/cli.js atual.json --compare=anterior.json > evolucao.md
 node dist/cli.js atual.json --compare=anterior.json --format=json > evolucao.json
 ```
 
-Opcoes: `--format=markdown|csv|json|plan|totals`, `--status=aprovado|pendente|nao_aplicavel`, `--query=texto`, `--sort=id|titulo|status`, `--direction=asc|desc` (ordem crescente ou decrescente), `--offset=N`, `--limit=N` (1 a 100), `--compare=arquivo.json`. O formato padrao e Markdown. Comparações aceitam Markdown (padrão) ou JSON, sem filtros.
+Opcoes: `--format=markdown|csv|json|plan|totals`, `--status=aprovado|pendente|nao_aplicavel`, `--query=texto`, `--sort=id|titulo|status`, `--direction=asc|desc` (ordem crescente ou decrescente), `--offset=N`, `--limit=N` (1 a 100), `--compare=arquivo.json`. O formato padrao e Markdown. Comparações aceitam Markdown (padrão) ou JSON, sem filtros. Opções incompatíveis são rejeitadas antes de abrir os arquivos ou consumir a entrada padrão.
 
 O campo `id` pode usar prefixos como `form:rotulos` e `midia:legendas` para agrupar criterios. IDs precisam permanecer estaveis entre revisoes para comparacoes confiaveis.
 
