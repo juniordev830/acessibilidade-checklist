@@ -346,3 +346,23 @@ test("cli seleciona pendências sem evidência antes de paginar", () => {
   assert.equal(invalid.status, 2);
   assert.equal(invalid.stdout, "");
 });
+
+test("totals compartilha so a contagem filtrada antes da paginacao", () => withFixtures((now) => {
+  const original = readFileSync(now);
+  const result = run([now, "--format=totals", "--status=pendente", "--query=Rotulos", "--offset=50", "--limit=1"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { total: 1 });
+  const empty = run([now, "--format=totals", "--query=nao-existe"]);
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.deepEqual(JSON.parse(empty.stdout), { total: 0 });
+  assert.deepEqual(readFileSync(now), original);
+}));
+
+test("totals nao aceita mistura com relatorios de comparacao ou historico", () => withFixtures((now, old) => {
+  for (const mode of ["compare", "history"]) {
+    const result = run([now, "--format=totals", `--${mode}=${old}`]);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /comparacao|historico/);
+  }
+}));

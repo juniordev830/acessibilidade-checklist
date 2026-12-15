@@ -62,7 +62,7 @@ function readHistoryAssessment(path: string, label: string, fromStdin = false) {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0].startsWith("--")) {
-    throw new Error("Uso: node dist/cli.js arquivo.json|- [--format=markdown|csv|json|plan] [--status=pendente] [--query=texto] [--category=nome] [--evidence=present|missing] [--sort=id|titulo|status] [--offset=0] [--limit=100] [--compare=anterior.json]");
+    throw new Error("Uso: node dist/cli.js arquivo.json|- [--format=markdown|csv|json|plan|totals] [--status=pendente] [--query=texto] [--category=nome] [--evidence=present|missing] [--sort=id|titulo|status] [--offset=0] [--limit=100] [--compare=anterior.json]");
   }
   const options: FilterOptions = {};
   let format = "markdown";
@@ -77,7 +77,7 @@ function main(): void {
     seen.add(name);
     switch (name) {
       case "format":
-        if (!["markdown", "csv", "json", "plan"].includes(value)) throw new Error("formato invalido");
+        if (!["markdown", "csv", "json", "plan", "totals"].includes(value)) throw new Error("formato invalido");
         format = value;
         break;
       case "status":
@@ -154,7 +154,9 @@ function main(): void {
     return;
   }
   const selected = filterChecks(assessment, options);
-  if (format === "csv") {
+  if (format === "totals") {
+    process.stdout.write(JSON.stringify({ total: selected.total }) + "\n");
+  } else if (format === "csv") {
     process.stdout.write(renderCsv(assessment, selected.itens));
   } else {
     process.stdout.write(renderMarkdown({ ...assessment, itens: selected.itens }));
