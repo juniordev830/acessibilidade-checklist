@@ -397,3 +397,21 @@ test("comparação rejeita opções incompatíveis antes de ler a avaliação", 
     assert.match(result.stderr, /comparacao nao aceita filtros e requer markdown ou json/);
   }
 }));
+
+test("cli verifica pendências sem imprimir avaliação e distingue erro de entrada", () => withFixtures((now) => {
+  const before = readFileSync(now);
+  const pending = run([now, "--fail-on-pending"]);
+  assert.deepEqual([pending.status, pending.stdout, pending.stderr], [1, "", ""]);
+  const complete = { ...sample, itens: sample.itens.map((item) =>
+    ({ ...item, status: item.id === "rotulos" ? "nao_aplicavel" : "aprovado" })) };
+  const ok = run(["-", "--fail-on-pending"], JSON.stringify(complete));
+  assert.deepEqual([ok.status, ok.stdout, ok.stderr], [0, "", ""]);
+  const invalid = run(["-", "--fail-on-pending"], "{");
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, "");
+  assert.match(invalid.stderr, /Erro:/);
+  const filtered = run(["-", "--fail-on-pending", "--status=aprovado"], "{");
+  assert.equal(filtered.status, 2);
+  assert.match(filtered.stderr, /nao aceita filtros/);
+  assert.deepEqual(readFileSync(now), before);
+}));

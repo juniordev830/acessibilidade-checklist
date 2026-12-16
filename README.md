@@ -59,6 +59,14 @@ Para compartilhar só a contagem de itens que correspondem aos filtros, use
 A saída é um JSON com apenas `total`, calculado antes da paginação, sem URL,
 data, nomes dos itens ou evidências. Não combina com comparação ou histórico.
 
+### Conferir se ainda há pendências em um script
+
+`node dist/cli.js examples/avaliacao.json --fail-on-pending` retorna código
+**1** porque o exemplo tem uma pendência. Sem pendências, retorna **0**; se
+a entrada for inválida, retorna **2** com diagnóstico em stderr. Não imprime
+relatório, não altera o arquivo e não aceita outros modos ou filtros. O
+comando apenas confere a avaliação registrada, não certifica acessibilidade.
+
 ## Interpretacao responsavel
 
 **Nao e um validador automatico de WCAG nem certificacao de conformidade.** Os resultados dependem de revisoes manuais qualificadas. A taxa de aprovacao considera apenas itens aplicaveis; quando nenhum e aplicavel, retorna `null`. Evidencias vazias geram alertas de qualidade, nao aprovacao automatica.

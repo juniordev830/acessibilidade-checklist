@@ -62,7 +62,13 @@ function readHistoryAssessment(path: string, label: string, fromStdin = false) {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0].startsWith("--")) {
-    throw new Error("Uso: node dist/cli.js arquivo.json|- [--format=markdown|csv|json|plan|totals] [--status=pendente] [--query=texto] [--category=nome] [--evidence=present|missing] [--sort=id|titulo|status] [--offset=0] [--limit=100] [--compare=anterior.json]");
+    throw new Error("Uso: node dist/cli.js arquivo.json|- [--format=markdown|csv|json|plan|totals] [--status=pendente] [--query=texto] [--category=nome] [--evidence=present|missing] [--sort=id|titulo|status] [--offset=0] [--limit=100] [--compare=anterior.json] ou node dist/cli.js arquivo.json|- --fail-on-pending");
+  }
+  if (args.slice(1).includes("--fail-on-pending")) {
+    if (args.length !== 2) throw new Error("--fail-on-pending nao aceita filtros ou outros modos");
+    const assessment = readAssessment(args[0], args[0] === "-", false);
+    if (assessment.itens.some((item) => item.status === "pendente")) process.exitCode = 1;
+    return;
   }
   const options: FilterOptions = {};
   let format = "markdown";
