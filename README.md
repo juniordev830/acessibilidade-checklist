@@ -28,7 +28,6 @@ flowchart TD
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
   class CLI,R,A,C,H,P card;
   style APP fill:#e4e8fb,stroke:#9b8cba,color:#232642;
-  linkStyle default stroke:#796394;
 ```
 
 Código: [`src/cli.ts`](src/cli.ts) · [`src/report.ts`](src/report.ts) · [`src/analytics.ts`](src/analytics.ts) · [`src/compare.ts`](src/compare.ts) · [`src/history.ts`](src/history.ts) · [`src/remediation.ts`](src/remediation.ts).
