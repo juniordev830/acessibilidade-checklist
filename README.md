@@ -4,6 +4,34 @@
 
 Ferramenta local em **TypeScript** para documentar verificacoes **manuais** de acessibilidade. Valida entradas, organiza evidencias, compara revisoes e exporta relatorios sem transmitir dados a servicos externos.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+A CLI lê avaliações registradas manualmente. O projeto organiza as evidências, mas não faz auditoria automática de páginas.
+
+```mermaid
+flowchart TD
+  subgraph APP["Componentes do projeto"]
+    CLI("Comandos e entrada JSON<br/>src/cli.ts")
+    R("Validação e Markdown<br/>src/report.ts")
+    A("Filtros e exportações<br/>src/analytics.ts")
+    C("Comparação de avaliações<br/>src/compare.ts")
+    H("Histórico e regressões<br/>src/history.ts")
+    P("Plano de correção<br/>src/remediation.ts")
+    CLI -->|"valida e formata"| R
+    CLI -->|"filtra e resume"| A
+    CLI -->|"compara evidências"| C
+    CLI -->|"consolida avaliações"| H
+    CLI -->|"prioriza pendências"| P
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  class CLI,R,A,C,H,P card;
+  style APP fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código: [`src/cli.ts`](src/cli.ts) · [`src/report.ts`](src/report.ts) · [`src/analytics.ts`](src/analytics.ts) · [`src/compare.ts`](src/compare.ts) · [`src/history.ts`](src/history.ts) · [`src/remediation.ts`](src/remediation.ts).
+
 ## Recursos
 
 - Cadastro de pagina, data, verificacoes com IDs unicos, status e evidencia.
