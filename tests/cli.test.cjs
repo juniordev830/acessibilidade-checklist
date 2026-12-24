@@ -415,3 +415,67 @@ test("cli verifica pendências sem imprimir avaliação e distingue erro de entr
   assert.match(filtered.stderr, /nao aceita filtros/);
   assert.deepEqual(readFileSync(now), before);
 }));
+
+test("diagnosticos da CLI nao revelam trechos JSON em nenhum modo", () => withFixtures((now, old) => {
+  const malformed = 'SEGREDO_FICTICIO: nao e JSON';
+  const modes = [[], ["--format=csv"], ["--format=json"], ["--format=plan"],
+    ["--format=totals"], ["--fail-on-pending"], ["--compare=" + old], ["--history=" + old]];
+  for (const mode of modes) {
+    writeFileSync(now, malformed);
+    for (const result of [run([now, ...mode]), run(["-", ...mode], malformed)]) {
+      assert.equal(result.status, 2, mode.join(" "));
+      assert.equal(result.stdout, "");
+      assert.doesNotMatch(result.stderr, /SEGREDO|FICTICIO/);
+      assert.match(result.stderr, /JSON invalido/);
+    }
+    assert.equal(readFileSync(now, "utf8"), malformed);
+  }
+}));
+
+test("diagnosticos de entrada nao revelam identificadores privados", () => {
+  const invalid = { ...sample, itens: [{ ...sample.itens[0], id: "ID_PRIVADO_FICTICIO", status: "invalido" }] };
+  for (const mode of [[], ["--format=totals"], ["--fail-on-pending"]]) {
+    const result = run(["-", ...mode], JSON.stringify(invalid));
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.doesNotMatch(result.stderr, /ID_PRIVADO_FICTICIO/);
+    assert.match(result.stderr, /status invalido no item 1/);
+  }
+});
+
+test("diagnosticos de comparacao identificam a origem sem divulgar caminho nem identificador", () => withFixtures((now, old) => {
+  const invalid = { ...sample, itens: [{ ...sample.itens[0], id: "ID_PRIVADO_FICTICIO", status: "invalido" }] };
+  writeFileSync(old, JSON.stringify(invalid));
+  const result = run([now, "--compare=" + old]);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.doesNotMatch(result.stderr, /ID_PRIVADO_FICTICIO/);
+  assert.match(result.stderr, /Avaliacao anterior: status invalido no item 1/);
+  assert.equal(readFileSync(old, "utf8"), JSON.stringify(invalid));
+
+  const missing = old + ".CAMINHO_PRIVADO";
+  for (const args of [[missing], [missing, "--format=totals"], [missing, "--fail-on-pending"], [now, "--compare=" + missing]]) {
+    const failure = run(args);
+    assert.equal(failure.status, 2);
+    assert.equal(failure.stdout, "");
+    assert.ok(!failure.stderr.includes(missing));
+    assert.match(failure.stderr, /falha de leitura \(ENOENT\)/);
+  }
+}));
+
+test("exemplo manual cobre teclado, rotulos e contraste sem modificar a avaliacao", () => {
+  const path = "examples/avaliacao-manual.json";
+  const before = readFileSync(path);
+  const items = JSON.parse(before).itens;
+  const report = run([path]);
+  assert.equal(report.status, 0, report.stderr);
+  for (const item of items) {
+    assert.ok(report.stdout.includes(item.titulo));
+    assert.ok(report.stdout.includes(item.evidencia.replace(/([*_{}\[\]()#+.!|<>~-])/g, "\\$1")));
+  }
+  assert.match(report.stdout, /1 aprovados, 2 pendentes, 0 nao aplicaveis/);
+  const count = run([path, "--format=totals", "--status=pendente"]);
+  assert.equal(count.status, 0, count.stderr);
+  assert.deepEqual(JSON.parse(count.stdout), { total: 2 });
+  assert.deepEqual(readFileSync(path), before);
+});

@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Registro e comparação de verificações manuais de acessibilidade. A CLI adapta o relatório ao conjunto de regras e usa analytics.ts e compare.ts para análises. history.ts e remediation.ts organizam histórico e próximos itens de trabalho.
+Registro e comparação de verificações manuais de acessibilidade. A CLI valida as entradas e apresenta diagnósticos sem reproduzir conteúdo ou caminhos dos arquivos. Adapta o relatório ao conjunto de regras e usa analytics.ts e compare.ts para análises. history.ts e remediation.ts organizam histórico e próximos itens de trabalho.
 
 **Tecnologias identificadas** · TypeScript, Node.js.
 
@@ -13,7 +13,7 @@ Registro e comparação de verificações manuais de acessibilidade. A CLI adapt
 | Caminho | Papel de leitura | Símbolos selecionados |
 | --- | --- | --- |
 | [src/analytics.ts](../src/analytics.ts) | Implementação | `FilterOptions`, `FilterResult`, `AssessmentSummary`, `QualityFinding`, `CategorySummary`, `normalized`, `assertInteger`, `filterChecks`, `summarizeAssessment` |
-| [src/cli.ts](../src/cli.ts) | Ponto de leitura para entrada ou composição | `parseInteger`, `readAssessment`, `main` |
+| [src/cli.ts](../src/cli.ts) | Ponto de leitura para entrada ou composição | `parseInteger`, `readAssessment`, `readAssessmentSafe`, `main` |
 | [src/compare.ts](../src/compare.ts) | Implementação | `CheckChange`, `Comparison`, `kind`, `compareAssessments`, `md`, `renderComparisonMarkdown` |
 | [src/history.ts](../src/history.ts) | Implementação | `HistorySnapshot`, `HistoryItem`, `HistoryRegression`, `History`, `buildHistory`, `md`, `renderHistoryMarkdown` |
 | [src/remediation.ts](../src/remediation.ts) | Implementação | `RemediationTask`, `RemediationPlan`, `ReviewChange`, `category`, `buildRemediationPlan`, `md`, `renderRemediationMarkdown`, `applyReview`, `pendingByCategory` |

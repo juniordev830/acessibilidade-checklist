@@ -1,0 +1,24 @@
+{
+  "pagina": "https://exemplo.local/formulario",
+  "data": "2026-12-24",
+  "itens": [
+    {
+      "id": "interacao:teclado",
+      "titulo": "Navegação por teclado",
+      "status": "aprovado",
+      "evidencia": "Observação fictícia: Tab alcançou os controles principais e o foco permaneceu visível."
+    },
+    {
+      "id": "form:rotulos",
+      "titulo": "Rótulos de campos",
+      "status": "pendente",
+      "evidencia": "Observação fictícia: o campo de busca não tinha rótulo associado."
+    },
+    {
+      "id": "visual:contraste",
+      "titulo": "Contraste de texto",
+      "status": "pendente",
+      "evidencia": "Observação fictícia: o contraste do texto secundário precisa de medição e revisão manual."
+    }
+  ]
+}

@@ -20,7 +20,7 @@ function parseInteger(value: string, name: string): number {
   if (!Number.isSafeInteger(number)) throw new Error(name + " fora do intervalo seguro");
   return number;
 }
-function readAssessment(path: string, fromStdin = false, includeItemIds = true) {
+function readAssessment(path: string, fromStdin = false) {
   let data: Uint8Array;
   if (fromStdin) {
     const buffer = new Uint8Array(MAX_INPUT_BYTES + 1);
@@ -43,11 +43,13 @@ function readAssessment(path: string, fromStdin = false, includeItemIds = true) 
   // Buffer.toString("utf8") replaces malformed byte sequences with U+FFFD.
   // A strict decoder rejects corruption rather than silently changing evidence.
   const json = new TextDecoder("utf-8", { fatal: true }).decode(data);
-  return validateAssessment(JSON.parse(json) as unknown, includeItemIds);
+  return validateAssessment(JSON.parse(json) as unknown, false);
 }
-function readHistoryAssessment(path: string, label: string, fromStdin = false) {
+// Node's parser and filesystem errors may contain document contents or file paths.
+// Label the source without repeating its private details in terminal or CI logs.
+function readAssessmentSafe(path: string, label: string, fromStdin = false) {
   try {
-    return readAssessment(path, fromStdin, false);
+    return readAssessment(path, fromStdin);
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     const code = "code" in error ? error.code : undefined;
@@ -66,7 +68,7 @@ function main(): void {
   }
   if (args.slice(1).includes("--fail-on-pending")) {
     if (args.length !== 2) throw new Error("--fail-on-pending nao aceita filtros ou outros modos");
-    const assessment = readAssessment(args[0], args[0] === "-", false);
+    const assessment = readAssessmentSafe(args[0], "Avaliacao", args[0] === "-");
     if (assessment.itens.some((item) => item.status === "pendente")) process.exitCode = 1;
     return;
   }
@@ -128,9 +130,9 @@ function main(): void {
     if (paths.length < 1 || paths.length > 51 || paths.some((path) => !path.trim())) {
       throw new Error("historico exige entre 1 e 51 arquivos anteriores");
     }
-    const current = readHistoryAssessment(args[0], "Avaliacao atual", args[0] === "-");
+    const current = readAssessmentSafe(args[0], "Avaliacao atual", args[0] === "-");
     const previous = paths.map((path, index) =>
-      readHistoryAssessment(path.trim(), "Historico, entrada " + (index + 1)));
+      readAssessmentSafe(path.trim(), "Historico, entrada " + (index + 1)));
     const history = buildHistory([...previous, current]);
     process.stdout.write(format === "json"
       ? JSON.stringify(history, null, 2) + "\n"
@@ -141,14 +143,14 @@ function main(): void {
     if (Object.keys(options).length || !["markdown", "json"].includes(format)) {
       throw new Error("comparacao nao aceita filtros e requer markdown ou json");
     }
-    const assessment = readAssessment(args[0], args[0] === "-");
-    const comparison = compareAssessments(readAssessment(comparePath), assessment);
+    const assessment = readAssessmentSafe(args[0], "Avaliacao atual", args[0] === "-");
+    const comparison = compareAssessments(readAssessmentSafe(comparePath, "Avaliacao anterior"), assessment);
     process.stdout.write(format === "json"
       ? JSON.stringify(comparison, null, 2) + "\n"
       : renderComparisonMarkdown(comparison));
     return;
   }
-  const assessment = readAssessment(args[0], args[0] === "-");
+  const assessment = readAssessmentSafe(args[0], "Avaliacao", args[0] === "-");
   if (format === "json") {
     process.stdout.write(renderSummaryJson(assessment, options));
     return;

@@ -13,7 +13,7 @@ A CLI lê avaliações registradas manualmente. O projeto organiza as evidência
 ```mermaid
 flowchart TD
   subgraph APP["Componentes do projeto"]
-    CLI("Comandos e entrada JSON<br/>src/cli.ts")
+    CLI("Comandos, entrada JSON e erros privados<br/>src/cli.ts")
     R("Validação e Markdown<br/>src/report.ts")
     A("Filtros e exportações<br/>src/analytics.ts")
     C("Comparação de avaliações<br/>src/compare.ts")
@@ -54,6 +54,13 @@ Escapes JSON que representam apenas metade de um caractere Unicode também são
 rejeitados; acentos e emojis válidos são preservados. UTF-8 com BOM é aceito. O limite também se aplica aos arquivos usados
 em comparações e históricos.
 
+Os diagnósticos de leitura e validação da CLI não incluem trechos do JSON,
+caminhos dos arquivos nem IDs dos itens inválidos. Em vez disso, indicam a
+origem (avaliação atual, anterior ou posição no histórico), o tipo de falha
+e, quando disponível, o número do item. Isso vale também para `--format=totals`
+e `--fail-on-pending` em pipelines. Os relatórios detalhados, quando solicitados,
+continuam exibindo os dados documentados de uma avaliação válida.
+
 ## Executar
 
 Requer Node.js 22+ e npm. Dados de exemplo ficticios:
@@ -70,6 +77,19 @@ node dist/cli.js atual.json --compare=anterior.json --format=json > evolucao.jso
 ```
 
 Opcoes: `--format=markdown|csv|json|plan|totals`, `--status=aprovado|pendente|nao_aplicavel`, `--query=texto`, `--sort=id|titulo|status`, `--direction=asc|desc` (ordem crescente ou decrescente), `--offset=N`, `--limit=N` (1 a 100), `--compare=arquivo.json`. O formato padrao e Markdown. Comparações aceitam Markdown (padrão) ou JSON, sem filtros. Opções incompatíveis são rejeitadas antes de abrir os arquivos ou consumir a entrada padrão.
+
+Para validar o primeiro incremento do checklist de ponta a ponta, use a
+[avaliação manual fictícia](examples/avaliacao-manual.json) com teclado, rótulos
+e contraste. O Markdown conserva os estados registrados e as evidências;
+a saída `totals` conta pendências sem mostrar os dados:
+
+```bash
+node dist/cli.js examples/avaliacao-manual.json
+node dist/cli.js examples/avaliacao-manual.json --format=totals --status=pendente
+```
+
+O segundo comando retorna `{"total":2}`. As observações do exemplo são
+sintéticas, não medições de uma página real nem prova de conformidade WCAG.
 
 O campo `id` pode usar prefixos como `form:rotulos` e `midia:legendas` para agrupar criterios. IDs precisam permanecer estaveis entre revisoes para comparacoes confiaveis.
 
@@ -133,7 +153,9 @@ positivas. Veja os [critérios](docs/specs/mudancas-de-evidencia.md).
 ## Documentação de desenvolvimento
 
 O [guia de validação e evolução](docs/GUIA_DE_VALIDACAO.md) registra o estado atual, os testes e os próximos incrementos deste projeto.
-\nAs comparações validam novamente a unicidade dos IDs dos dois snapshots no momento da análise. Isso evita que alterações feitas em memória depois do carregamento escondam verificações duplicadas.\n
+
+As comparações validam novamente a unicidade dos IDs dos dois snapshots no momento da análise. Isso evita que alterações feitas em memória depois do carregamento escondam verificações duplicadas.
+
 Snapshots comparados precisam continuar com entre 1 e 100 verificações e IDs textuais preenchidos. Isso reforça a validação contra alterações manuais em objetos já carregados, antes de gerar o resumo de evolução.
 
 ## Código e roteiro de estudo
