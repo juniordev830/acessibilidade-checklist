@@ -20,23 +20,34 @@ function parseInteger(value: string, name: string): number {
   if (!Number.isSafeInteger(number)) throw new Error(name + " fora do intervalo seguro");
   return number;
 }
+function readBounded(fd: number): Uint8Array {
+  const buffer = new Uint8Array(MAX_INPUT_BYTES + 1);
+  let length = 0;
+  while (length < buffer.length) {
+    const count = fs.readSync(fd, buffer, length, buffer.length - length, null);
+    if (!count) break;
+    length += count;
+  }
+  return buffer.subarray(0, length);
+}
+
 function readAssessment(path: string, fromStdin = false) {
   let data: Uint8Array;
   if (fromStdin) {
-    const buffer = new Uint8Array(MAX_INPUT_BYTES + 1);
-    let length = 0;
-    while (length < buffer.length) {
-      const count = fs.readSync(0, buffer, length, buffer.length - length, null);
-      if (!count) break;
-      length += count;
-    }
-    data = buffer.subarray(0, length);
+    data = readBounded(0);
   } else {
-    // Reject oversized inputs before allocating/parsing the entire document.
-    const metadata = fs.statSync(path);
-    if (!metadata.isFile()) throw new Error("arquivo de avaliacao deve ser regular");
-    if (metadata.size > MAX_INPUT_BYTES) throw new Error("arquivo excede limite de 1 MB");
-    data = fs.readFileSync(path);
+    // Check the opened descriptor, not just the path; never buffer beyond 1 MB + 1.
+    if (!fs.lstatSync(path).isFile()) throw new Error("arquivo de avaliacao deve ser regular");
+    const fd = fs.openSync(path, fs.constants.O_RDONLY |
+      (fs.constants.O_NONBLOCK ?? 0) | (fs.constants.O_NOFOLLOW ?? 0));
+    try {
+      const metadata = fs.fstatSync(fd);
+      if (!metadata.isFile()) throw new Error("arquivo de avaliacao deve ser regular");
+      if (metadata.size > MAX_INPUT_BYTES) throw new Error("arquivo excede limite de 1 MB");
+      data = readBounded(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
   }
   // Recheck after read in case a writer changed the file between operations.
   if (data.length > MAX_INPUT_BYTES) throw new Error("arquivo excede limite de 1 MB");
@@ -79,7 +90,7 @@ function main(): void {
   const seen = new Set<string>();
   for (const arg of args.slice(1)) {
     const match = /^--([a-z]+)=(.*)$/.exec(arg);
-    if (!match) throw new Error("opcao invalida: " + arg);
+    if (!match) throw new Error("opcao invalida");
     const [, name, value] = match;
     if (seen.has(name)) throw new Error("opcao duplicada: " + name);
     seen.add(name);
@@ -116,7 +127,7 @@ function main(): void {
         if (!value) throw new Error("caminho de comparacao vazio");
         comparePath = value;
         break;
-      default: throw new Error("opcao desconhecida: " + name);
+      default: throw new Error("opcao desconhecida");
     }
   }
   if (comparePath !== undefined && historyPaths !== undefined) {
