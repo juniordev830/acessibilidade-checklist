@@ -479,3 +479,54 @@ test("exemplo manual cobre teclado, rotulos e contraste sem modificar a avaliaca
   assert.deepEqual(JSON.parse(count.stdout), { total: 2 });
   assert.deepEqual(readFileSync(path), before);
 });
+
+test("diagnosticos de opcoes invalidas nao repetem dados do chamador", () => withFixtures((now) => {
+  for (const arg of ["SEGREDO_FICTICIO", "--unknown=SEGREDO_FICTICIO", "--SEGREDO_FICTICIO", "--privatepath=SEGREDO_FICTICIO"]) {
+    const result = run([now, arg]);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.doesNotMatch(result.stderr, /SEGREDO_FICTICIO|unknown|privatepath/);
+  }
+}));
+test("CLI recusa links simbolicos finais para arquivos de avaliacao", {skip: process.platform === "win32"}, () => withFixtures((now, old) => {
+  const alias = old + ".link";
+  require("node:fs").symlinkSync(now, alias);
+  const before = readFileSync(now);
+  for (const args of [[alias], [now, "--compare=" + alias], [now, "--history=" + alias]]) {
+    const result = run(args);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /regular/);
+    assert.ok(!result.stderr.includes(alias));
+  }
+  assert.deepEqual(readFileSync(now), before);
+}));
+
+test("CLI aceita limite exato e recusa um byte a mais sem alterar entrada", () => withFixtures((now) => {
+  const json = JSON.stringify(sample);
+  const exact = json + " ".repeat(1_000_000 - Buffer.byteLength(json));
+  for (const content of [exact, exact + " "]) {
+    writeFileSync(now, content);
+    const result = run([now, "--format=totals"]);
+    if (content === exact) {
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), { total: 2 });
+    } else {
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /1 MB/);
+      assert.equal(result.stdout, "");
+    }
+    assert.equal(readFileSync(now, "utf8"), content);
+  }
+}));
+
+test("CLI recusa FIFO sem bloquear a leitura", {skip: process.platform === "win32"}, () => withFixtures((now) => {
+  const fifo = now + ".fifo";
+  const created = spawnSync("mkfifo", [fifo]);
+  assert.equal(created.status, 0, String(created.stderr));
+  const result = spawnSync(process.execPath, ["dist/cli.js", fifo, "--format=totals"],
+    { encoding: "utf8", timeout: 3000 });
+  assert.equal(result.status, 2, result.stderr);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /regular/);
+}));

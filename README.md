@@ -13,7 +13,7 @@ A CLI lê avaliações registradas manualmente. O projeto organiza as evidência
 ```mermaid
 flowchart TD
   subgraph APP["Componentes do projeto"]
-    CLI("Comandos, entrada JSON e erros privados<br/>src/cli.ts")
+    CLI("Comandos, leitura limitada e erros privados<br/>src/cli.ts")
     R("Validação e Markdown<br/>src/report.ts")
     A("Filtros e exportações<br/>src/analytics.ts")
     C("Comparação de avaliações<br/>src/compare.ts")
@@ -48,7 +48,7 @@ Código: [`src/cli.ts`](src/cli.ts) · [`src/report.ts`](src/report.ts) · [`src
 
 A interface de linha de comando aceita apenas arquivos JSON regulares com até **1 MB**
 (1.000.000 bytes) por avaliação. Entradas maiores são rejeitadas antes da análise
-para reduzir consumo de memória. O arquivo deve usar UTF-8 válido; bytes inválidos
+para reduzir consumo de memória. A leitura é limitada no descritor aberto; links simbólicos finais e arquivos não regulares são recusados. Use diretórios sob seu controle. O arquivo deve usar UTF-8 válido; bytes inválidos
 são rejeitados para não modificar silenciosamente os textos de evidências.
 Escapes JSON que representam apenas metade de um caractere Unicode também são
 rejeitados; acentos e emojis válidos são preservados. UTF-8 com BOM é aceito. O limite também se aplica aos arquivos usados
@@ -60,6 +60,7 @@ origem (avaliação atual, anterior ou posição no histórico), o tipo de falha
 e, quando disponível, o número do item. Isso vale também para `--format=totals`
 e `--fail-on-pending` em pipelines. Os relatórios detalhados, quando solicitados,
 continuam exibindo os dados documentados de uma avaliação válida.
+Opções inválidas ou desconhecidas também não repetem os argumentos recebidos.
 
 ## Executar
 
@@ -163,3 +164,9 @@ Snapshots comparados precisam continuar com entre 1 e 100 verificações e IDs t
 Por que um checklist de avaliação manual não basta para declarar conformidade de uma aplicação? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Candidato interno versionado
+
+Veja o [guia do candidato 0.1.1](docs/CANDIDATO.md) para gerar um ZIP
+reproduzível, testar o JavaScript extraído sem instalar dependências e medir
+a CLI. A licença autoral permanece pendente; não é distribuição comercial.
